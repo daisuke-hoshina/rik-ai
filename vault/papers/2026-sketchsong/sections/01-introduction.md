@@ -7,7 +7,7 @@ status: draft
 coverage_status: source_extracted_auto
 source_sentence_count: 35
 created: 2026-08-08
-updated: 2026-08-08
+updated: 2026-08-12
 ---
 
 # Introduction
@@ -453,6 +453,39 @@ sentence_id: sec01-22
 曲の「展開の流れ」を決める役と、「各楽器の役割分担」を決める役が別なので、両方を組み合わせると強い、という発想である。
 
 ^sec01-22
+
+#### Figure 1 キャプション
+figure_id: sec01-figure-1
+
+> Figure 1: Limitations of existing song generation systems versus SketchSong. (a) Existing systems typically exhibit limited song-level planning and entangled instrumental roles inside accompaniment. (b) SketchSong introduces song-level sketch planning and fine-grained multi-track modeling, leading to clearer arrangement development and richer musical instrumentation.
+
+日本語訳:
+図1：既存の楽曲生成システムとSketchSongの比較。（a）既存システムは一般に、楽曲全体レベルの計画が限定的であり、伴奏内で各楽器の役割が絡み合っている。（b）SketchSongは、楽曲全体レベルのスケッチ計画と細粒度のマルチトラックモデリングを導入し、より明確なアレンジ展開と、より豊かな楽器編成を実現する。
+
+解説:
+要点:
+この図は、SketchSongが解く2つの問題を、**時間方向**と**トラック方向**に分けて示した概念図である。
+
+図の読み方:
+
+1. **左上（既存手法の時間方向）**：`intro → verse → chorus → bridge`という区間名はあるが、`Weak section transition`、`Unclear buildup`、`Flat dynamic change`と示されている。つまり、区間の切り替わり、サビへ向かう盛り上がり、音量・密度の変化を、曲全体の計画として十分に組み立てられていない。
+2. **右上（SketchSongの時間方向）**：各区間の前に`Sketch Planning`が置かれ、`Gentle guitar strumming`、`Deep male vocal, a simple pad enters`、`Bright vocals with multi-layer orchestration`、`Soft strings with steady drum beats`のような高水準の方針が区間ごとに割り当てられている。詳細な波形を生成する前に、「どの区間で、どのような編成・密度・雰囲気にするか」を決める設計を表す。
+3. **左下（既存手法のトラック方向）**：ボーカル以外を大きな`Accompaniment`としてまとめ、その内部にpad、bass、drum、other instrumentsが重なっている。伴奏内部の各楽器を明示的に分けないため、役割と相互作用が絡み合うという問題を表す。
+4. **右下（SketchSongのトラック方向）**：`Vocals`、`Bass`、`Drums`、`Other`を別々の系列として扱い、区間ごとに鳴る位置や長さを変えている。これにより、verseではbassとdrumsを抑え、chorusでは複数パートを厚くする、といった編成上の役割分担をモデル化しやすくする。
+5. **上下を合わせて読む**：上段のスケッチ計画が「曲が時間とともにどう展開するか」を決め、下段の4トラック化が「その時点で各パートが何を担当するか」を決める。Figure 1は、第22文の「2つの要素は相補的」という主張を視覚化している。
+
+本文との対応:
+- 第6〜10文：左上の問題と、右上のsong-level sketch planningに対応する。
+- 第11〜16文：左下のcoarse track modelingの問題に対応する。
+- 第17〜22文：右側のSketchSongによる2つの改善策と、その相補関係に対応する。
+
+注意点:
+Figure 1は、提案の動機と設計思想を説明する**概念図**であり、生成結果そのものや定量的な優位性を示す実験図ではない。実際に構成の明瞭さや楽器の豊かさが改善したかは、Experimentsの客観評価、MOS、アブレーション、およびFigure 3・4で検証される。
+
+論文全体での役割:
+Introductionで提示した2つの課題と2つの解決策を一対一に対応づけ、以降のMethodを「時間方向の計画」と「トラック方向の詳細化」という2軸で読むための案内図になっている。
+
+^sec01-figure-1
 
 ### 第23文
 sentence_id: sec01-23

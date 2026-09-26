@@ -7,7 +7,7 @@ status: draft
 coverage_status: source_extracted_auto
 source_sentence_count: 72
 created: 2026-08-08
-updated: 2026-08-08
+updated: 2026-08-13
 ---
 
 # Method
@@ -136,6 +136,49 @@ sentence_id: sec03-subsection-1-06
 
 ^sec03-subsection-1-06
 
+#### Figure 2 キャプション
+figure_id: sec03-figure-2
+
+> Figure 2: Overview of SketchSong. Given conditioning inputs, the first-stage language model predicts song-level sketch tokens before generating detailed mixed-song audio tokens. The second-stage language model then refines the mixed-song representation into four explicit tracks, i.e., vocals, bass, drums, and other instruments, with additional conditioning from first-stage hidden states which provide sketch-informed arrangement cues.
+
+日本語訳:
+図2：SketchSongの概要。条件入力が与えられると、第一段の言語モデルは詳細な混合楽曲音声トークンを生成する前に、楽曲全体レベルのスケッチトークンを予測する。続いて第二段の言語モデルが、第一段の隠れ状態から得られる、スケッチ情報を反映したアレンジ上の手がかりを追加条件として利用し、混合楽曲表現をボーカル、ベース、ドラム、その他の楽器という4つの明示的なトラックへ精緻化する。
+
+解説:
+要点:
+Figure 2は、SketchSongを**下から上へ**読み、第一段の「計画してからmixed audioを作る処理」と、第二段の「mixed audioを4トラックへ詳細化する処理」を追う図である。
+
+図の読み方:
+
+1. **条件入力**：最下段左のピンク・緑・黄の丸は、それぞれlyrics token、audio prompt token、text prompt tokenである。必須の構造化歌詞に、任意の音声プロンプトやテキスト記述を組み合わせ、第一段へ入力する。
+2. **先にスケッチを生成する**：第一段は、開始トークン $\langle s_s\rangle$ と終了トークン $\langle s_e\rangle$ の間に緑のsketch token列を自己回帰生成する。図中の`Plan first`は、詳細音声より先に曲全体の粗い展開を決めることを表す。
+3. **mixed audioを生成する**：スケッチ生成後、第一段は同じ系列上で青いmixed tokenを自己回帰生成する。図中の`Generate detailed mixed audio`に対応し、入力順は概念的に $[\mathbf{c};\langle s_s\rangle;\mathbf{s};\langle s_e\rangle;\mathbf{x}_{\mathrm{mix}}]$ となる。
+4. **第一段の隠れ状態を取り出す**：第一段の最終層から、条件位置、スケッチ位置、mixed-audio位置の隠れ状態を得る。水色の四角はfirst-stage hidden statesを表し、第二段へ全体計画を伝える経路になる。
+5. **`Drop`の意味**：第二段の入力系列にはsketch token位置が存在しないため、スケッチ位置に対応する隠れ状態 $\mathbf{H}_s$ だけを取り除き、条件位置とmixed-audio位置を連結した $\tilde{\mathbf{H}}_1=[\mathbf{H}_c;\mathbf{H}_a]$ を使う。スケッチの影響そのものを捨てるわけではない。$\mathbf{H}_a$ はスケッチを先行文脈として生成されたmixed audio位置の表現なので、sketch-informed arrangement cuesを保持している。
+6. **第二段の入力を作る**：第二段では、4トラックの過去トークンをtrack-specific embeddingで埋め込み、加算したmulti-track embedding（灰色の四角）を作る。これと条件系列、さらに第一段由来の $\tilde{\mathbf{H}}_1$ を特徴次元で結合し、MLPによるprojectionを通したものがsecond-stage input（黄色の四角）になる。
+7. **4トラックを予測して波形へ戻す**：第二段の言語モデルは、各時点についてvocals（紫）、drums（青）、bass（薄橙）、other（赤）のトークン分布を4つの専用headで予測する。左端の白丸はdelay patternを成立させるignore token、$e$ はEOS tokenである。最後にcodec-based decoderが予測トークンを波形へ復号する。
+
+第一段と第二段の役割:
+
+| 段階 | 主な入力 | 主な出力 | 担当する問題 |
+| --- | --- | --- | --- |
+| 第一段 | 歌詞・任意のtext/audio prompt | sketch token → mixed audio token | セクション展開、密度、ダイナミクスなど、時間方向の全体計画 |
+| 第二段 | 同じ条件、mixed audio、第一段の隠れ状態、過去の4-track token | vocals・bass・drums・other token | 各パートの役割分担と相互作用、トラック方向の詳細化 |
+
+Figure 1との違い:
+- Figure 1は「既存手法の何が問題で、SketchSongが何を改善するか」を示す動機の概念図である。
+- Figure 2は、その改善を実現するためにtokenとhidden stateがどの順序・経路で流れるかを示すアーキテクチャ図である。
+
+注意点:
+- 第二段がmixed audioを4トラックへ「分離処理」しているように見えるが、単なる音源分離器ではない。条件と過去トークンに基づいて4トラックtokenを自己回帰予測する生成モデルである。
+- bass、drums、otherは生成系列としては分かれているが、最終復号では専用codecを持たず、同じaccompaniment codecを共有する。この制約はFigure 2だけでは目立たず、後のMethod本文とExperimentsで説明される。
+- この図はモデル構造を示すものであり、構成品質や音質の改善量を直接示す実験結果ではない。
+
+論文全体での役割:
+2つの提案要素を1本のデータフローへ統合し、sketch planningの情報がmixed audio生成だけで終わらず、第一段の隠れ状態を介して第二段の4トラック生成まで伝わることを示す中心的な図である。
+
+^sec03-figure-2
+
 ### Overview
 
 #### 第1文
@@ -181,7 +224,11 @@ Overview の最初の具体的処理として、第1段階の役割を定義す�
 #### 第3文
 sentence_id: sec03-overview-03
 
-> Rather than directly predicting mixed audio tokens from the conditioning inputs, it first predicts a compact sequence of discrete sketch tokens and then generates mixed audio tokens conditioned on these sketches: $\mathbf{s}=f_{\theta_{1}}(\mathbf{c}),\qquad\mathbf{x}_{\mathrm{mix}}=f_{\theta_{1}}(\mathbf{c},\mathbf{s}),$ where $\mathbf{c}$ denotes the condition tensors, $\mathbf{s}$ denotes the song-level sketch tokens, and $\mathbf{x}_{\mathrm{mix}}$ denotes the mixed-song audio tokens.
+> Rather than directly predicting mixed audio tokens from the conditioning inputs, it first predicts a compact sequence of discrete sketch tokens and then generates mixed audio tokens conditioned on these sketches:
+>
+> $\mathbf{s}=f_{\theta_{1}}(\mathbf{c}),\qquad\mathbf{x}_{\mathrm{mix}}=f_{\theta_{1}}(\mathbf{c},\mathbf{s}),$ _
+>
+> _where $\mathbf{c}$ denotes the condition tensors, $\mathbf{s}$ denotes the song-level sketch tokens, and $\mathbf{x}_{\mathrm{mix}}$ denotes the mixed-song audio tokens.
 
 日本語訳:
 条件入力から混合音声トークンを直接予測するのではなく、まず圧縮された離散的なスケッチトークン列を予測し、その後、そのスケッチを条件として混合音声トークンを生成する。$s=f_{\theta_1}(c)$、$x_{\mathrm{mix}}=f_{\theta_1}(c,s)$、(1) ここで $c$ は条件テンソル、$s$ は曲全体レベルのスケッチトークン、$x_{\mathrm{mix}}$ は混合曲の音声トークンを表す。
@@ -261,7 +308,11 @@ Overviewで、第2段階の機能を要約する文。
 #### 第7文
 sentence_id: sec03-overview-07
 
-> Specifically, it takes the same conditioning inputs together with the mixed-song representation from the first stage, and predicts four token streams corresponding to vocals, bass, drums, and other instruments: $\mathbf{x}_{\mathrm{trk}}=g_{\theta_{2}}(\mathbf{c},\mathbf{x}_{\mathrm{mix}}),$ where $\mathbf{x}_{\mathrm{trk}}$ denotes the four-track tokens.
+> Specifically, it takes the same conditioning inputs together with the mixed-song representation from the first stage, and predicts four token streams corresponding to vocals, bass, drums, and other instruments:
+>
+> $\mathbf{x}_{\mathrm{trk}}=g_{\theta_{2}}(\mathbf{c},\mathbf{x}_{\mathrm{mix}}),$
+>
+> where $\mathbf{x}_{\mathrm{trk}}$ denotes the four-track tokens.
 
 日本語訳:
 具体的には、同じ条件入力に第1段階の混合曲表現を加え、ボーカル、ベース、ドラム、その他の楽器に対応する4本のトークン列を予測する: $x_{\mathrm{trk}}=g_{\theta_2}(c,x_{\mathrm{mix}})$、(2) ここで $x_{\mathrm{trk}}$ は4トラックのトークンを表す。
@@ -498,15 +549,150 @@ sentence_id: sec03-song-level-sketch-planning-07
 具体例・直感:
 連続値の特徴を、辞書の番号のような離散ラベルに変換して、モデルが扱いやすくする。
 
+補足：RVQは具体的に何を学習するか:
+
+ここで学習するのはMuQ-MuLan自体ではなく、事前に抽出した連続的なMuQ-MuLan特徴を離散コードへ圧縮する量子化器である。処理は次の順序で進む。
+
+1. 楽曲を重なりのない5秒区間に分割する。
+2. 各区間をMuQ-MuLanへ入力し、高水準の音楽特徴 $\mathbf{x}_t$ を抽出する。
+3. RVQのencoderが $\mathbf{x}_t$ を512次元の潜在表現 $\mathbf{z}_t$ へ変換する。
+4. 4段の量子化器が、直前の段で表現しきれなかった残差を順番に近似する。
+5. 4段で選択したコードベクトルを加算し、decoderで元のMuQ-MuLan特徴を再構成する。
+6. 再構成特徴が元特徴に近づき、encoder出力が選択コードの近傍に留まるようにencoder、decoder、codebookを学習する。
+7. 学習後は、各段で選択されたコード番号をsketch tokenとして保存する。
+
+残差量子化の概念:
+
+まず、encoder出力を最初の残差とする。
+
+$$
+\mathbf{r}^{(0)}_t=\mathbf{z}_t
+$$
+
+RVQの各段 $\ell=1,\ldots,4$ では、現在の残差に最も近いcodebook vectorを選ぶ。
+
+$$
+k_t^{(\ell)}
+=
+\arg\min_k
+\left\|
+\mathbf{r}^{(\ell-1)}_t-\mathbf{e}^{(\ell)}_k
+\right\|
+$$
+
+選択したベクトルで表せた分を引き、残りを次段へ渡す。
+
+$$
+\mathbf{r}^{(\ell)}_t
+=
+\mathbf{r}^{(\ell-1)}_t-\mathbf{e}^{(\ell)}_{k_t^{(\ell)}}
+$$
+
+4段のコードベクトルの和が量子化表現になる。
+
+$$
+\mathbf{q}_t
+=
+\sum_{\ell=1}^{4}
+\mathbf{e}^{(\ell)}_{k_t^{(\ell)}}
+$$
+
+したがって、5秒区間1個は、4段で選ばれた4個の整数からなる
+
+$$
+\mathbf{s}_t
+=
+\left[k_t^{(1)},k_t^{(2)},k_t^{(3)},k_t^{(4)}\right]
+$$
+
+へ変換される。第1段で特徴の大まかな成分を表し、第2〜4段で残差を細かく補正する、と考えると分かりやすい。各段のcodebookには4096個の候補がある。
+
+学習損失:
+
+- **Cosine reconstruction loss**：復元特徴 $\hat{\mathbf{x}}_t$ の向きを元のMuQ-MuLan特徴 $\mathbf{x}_t$ に近づける。概念的には次の形である。
+
+$$
+\mathcal{L}_{\mathrm{rec}}
+=
+1-\cos\!\left(\mathbf{x}_t,\hat{\mathbf{x}}_t\right)
+$$
+
+- **Commitment loss**：encoder出力が選択した離散コードから離れ続けないようにし、連続表現をcodebookへ安定して割り当てられるようにする。
+
+論文に明記された学習設定:
+
+- RVQ段数：4
+- 各codebookのサイズ：4096
+- embedding次元：512
+- encoder／decoder：隠れ次元2048の4層ResMLP
+- 学習回数：50 epochs
+- batch size：512
+- learning rate：$3\times10^{-4}$
+- 損失：cosine reconstruction lossとcommitment loss
+
+第一段言語モデルとの違い:
+RVQは次の音や次のsketch tokenを予測するモデルではなく、5秒区間の特徴を離散コードへ変換するautoencoder型の圧縮器である。まずRVQを独立に学習して各MuQ-MuLan特徴にコード番号を割り当て、その後、第一段言語モデルがそのコード番号の系列を自己回帰的に予測する。
+
+論文に書かれていない点:
+optimizerの種類、commitment lossの係数、codebookを通常の勾配で更新するかEMAで更新するかは、本文には明記されていない。上記の残差選択式はRVQの一般的な動作を説明したものであり、論文が提示した実装式ではない。
+
 ^sec03-song-level-sketch-planning-07
 
 #### 第8文
 sentence_id: sec03-song-level-sketch-planning-08
 
-> In general, let each sketch frame be quantized by $L$ RVQ layers, so that the $t$ -th sketch frame is represented as: $\mathbf{s}_{t}=\left[s_{t}^{(1)},s_{t}^{(2)},\ldots,s_{t}^{(L)}\right].$ The full song-level sketch sequence is written as $\mathbf{s}=\{\mathbf{s}_{1},\mathbf{s}_{2},\ldots,\mathbf{s}_{T}\}$.
+> In general, let each sketch frame be quantized by $L$ RVQ layers, so that the $t$-th sketch frame is represented as:
+>
+> $$
+> \mathbf{s}_{t}
+> =
+> \left[
+> s_{t}^{(1)},
+> s_{t}^{(2)},
+> \ldots,
+> s_{t}^{(L)}
+> \right]
+> $$
+>
+> The full song-level sketch sequence is written as
+>
+> $$
+> \mathbf{s}
+> =
+> \left\{
+> \mathbf{s}_{1},
+> \mathbf{s}_{2},
+> \ldots,
+> \mathbf{s}_{T}
+> \right\}.
+> $$
 
 日本語訳:
-一般に、各スケッチフレームは $L$ 層の RVQ によって量子化されるとし、$t$ 番目のスケッチフレームは $\mathbf{s}_{t}=\left[s_{t}^{(1)},s_{t}^{(2)},\ldots,s_{t}^{(L)}\right]$ と表される。曲全体のスケッチ列は $\mathbf{s}=\{\mathbf{s}_{1},\mathbf{s}_{2},\ldots,\mathbf{s}_{T}\}$ と書く。
+一般に、各スケッチフレームは $L$ 層のRVQによって量子化され、$t$ 番目のスケッチフレームは次のように表される。
+
+$$
+\mathbf{s}_{t}
+=
+\left[
+s_{t}^{(1)},
+s_{t}^{(2)},
+\ldots,
+s_{t}^{(L)}
+\right]
+$$
+
+曲全体のスケッチ列は次のように書く。
+
+$$
+\mathbf{s}
+=
+\left\{
+\mathbf{s}_{1},
+\mathbf{s}_{2},
+\ldots,
+\mathbf{s}_{T}
+\right\}.
+$$
 
 解説:
 要点:
@@ -570,13 +756,28 @@ sentence_id: sec03-song-level-sketch-planning-11
 
 解説:
 要点:
-スケッチコードをそのまま使わず、MusicGen 方式の delay pattern をかけて時系列の整合を取る。
+delay pattern とは、音声そのものを遅らせるのではなく、RVQ の各層のコード列を層ごとに 1 ステップずつ後ろへずらして配置する方法である。
 
 論文全体での役割:
-スケッチ表現の前処理を説明し、離散コードをモデル入力に適した形へ整える。
+RVQ では第 1 層が特徴の大まかな成分を表し、後続層が前段までの量子化誤差（残差）を補う。各層をずらすことで、後段の層を予測するときに、同じフレームの前段コードを過去の文脈として参照できる。一方、全層を完全に直列化する場合よりも、複数層のコードを効率よく並列に扱える。
 
 具体例・直感:
-複数トラックの開始時刻を少しずつずらして並べることで、同時に全部を読ませるより扱いやすくするイメージ。
+本論文の $L=4$ の場合、モデル上のステップ $u$ には概念的に
+
+$$
+\left[s_u^{(1)},\ s_{u-1}^{(2)},\ s_{u-2}^{(3)},\ s_{u-3}^{(4)}\right]
+$$
+
+を配置する。範囲外の位置には PAD などの特殊値を置く。たとえば最初の数ステップは、
+
+| モデル上のステップ | RVQ 層 1 | RVQ 層 2 | RVQ 層 3 | RVQ 層 4 |
+|---|---|---|---|---|
+| 0 | $s_0^{(1)}$ | PAD | PAD | PAD |
+| 1 | $s_1^{(1)}$ | $s_0^{(2)}$ | PAD | PAD |
+| 2 | $s_2^{(1)}$ | $s_1^{(2)}$ | $s_0^{(3)}$ | PAD |
+| 3 | $s_3^{(1)}$ | $s_2^{(2)}$ | $s_1^{(3)}$ | $s_0^{(4)}$ |
+
+となる。したがって、元のフレーム $t$ の 4 個のコード $s_t^{(1)},s_t^{(2)},s_t^{(3)},s_t^{(4)}$ は、モデル上ではそれぞれステップ $t,t+1,t+2,t+3$ に現れる。ここでずらすのは楽器トラックの開始時刻ではなく、同じスケッチフレームを表す RVQ 各層のコード位置である。次文で説明されるように、各ステップでは、この遅延配置後の各層の埋め込みを加算して 1 個のスケッチ表現にする。
 
 ^sec03-song-level-sketch-planning-11
 
@@ -603,10 +804,52 @@ sentence_id: sec03-song-level-sketch-planning-12
 #### 第13文
 sentence_id: sec03-song-level-sketch-planning-13
 
-> We further introduce learnable sketch-boundary embeddings, i.e., the start of sketch tokens $\langle\mathbf{s}_{\mathrm{s}}\rangle$ and the end of sketch tokens $\langle\mathbf{s}_{\mathrm{e}}\rangle$, so that the first-stage model processes the sequence in the following order: $\left[\mathbf{c};\;\langle\mathbf{s}_{\mathrm{s}}\rangle;\;\mathbf{s}^{\mathrm{emb}}_{1},\ldots,\mathbf{s}^{\mathrm{emb}}_{T};\;\langle\mathbf{s}_{\mathrm{e}}\rangle;\;\mathbf{x}_{\mathrm{mix}}\right],$ where $\mathbf{s}^{\mathrm{emb}}_{t}$ denotes the summed embedding derived from the $L$ RVQ-layer indices in $\mathbf{s}_{t}$.
+> We further introduce learnable sketch-boundary embeddings, i.e., the start of sketch tokens
+>
+> $$
+> \langle\mathbf{s}_{\mathrm{s}}\rangle
+> $$
+>
+> and the end of sketch tokens
+>
+> $$
+> \langle\mathbf{s}_{\mathrm{e}}\rangle,
+> $$
+>
+> so that the first-stage model processes the sequence in the following order:
+>
+> $$
+> \left[
+> \mathbf{c};\;
+> \langle\mathbf{s}_{\mathrm{s}}\rangle;\;
+> \mathbf{s}^{\mathrm{emb}}_{1},\ldots,\mathbf{s}^{\mathrm{emb}}_{T};\;
+> \langle\mathbf{s}_{\mathrm{e}}\rangle;\;
+> \mathbf{x}_{\mathrm{mix}}
+> \right],
+> $$
+>
+> where
+>
+> $$
+> \mathbf{s}^{\mathrm{emb}}_{t}
+> $$
+>
+> denotes the summed embedding derived from the $L$ RVQ-layer indices in $\mathbf{s}_{t}$.
 
 日本語訳:
-さらに、学習可能なスケッチ境界埋め込み、すなわちスケッチトークンの開始 $\langle\mathbf{s}_{\mathrm{s}}\rangle$ と終了 $\langle\mathbf{s}_{\mathrm{e}}\rangle$ を導入し、第1段階モデルが次の順序で系列を処理するようにする: $\left[\mathbf{c};\;\langle\mathbf{s}_{\mathrm{s}}\rangle;\;\mathbf{s}^{\mathrm{emb}}_{1},\ldots,\mathbf{s}^{\mathrm{emb}}_{T};\;\langle\mathbf{s}_{\mathrm{e}}\rangle;\;\mathbf{x}_{\mathrm{mix}}\right]$。ここで $\mathbf{s}^{\mathrm{emb}}_{t}$ は、$\mathbf{s}_{t}$ に含まれる $L$ 層の RVQ インデックスから得られる和ベクトル埋め込みを表す。
+さらに、学習可能なスケッチ境界埋め込み、すなわちスケッチトークンの開始 $\langle\mathbf{s}_{\mathrm{s}}\rangle$ と終了 $\langle\mathbf{s}_{\mathrm{e}}\rangle$ を導入し、第1段階モデルが次の順序で系列を処理するようにする：
+
+$$
+\left[
+\mathbf{c};\;
+\langle\mathbf{s}_{\mathrm{s}}\rangle;\;
+\mathbf{s}^{\mathrm{emb}}_{1},\ldots,\mathbf{s}^{\mathrm{emb}}_{T};\;
+\langle\mathbf{s}_{\mathrm{e}}\rangle;\;
+\mathbf{x}_{\mathrm{mix}}
+\right]
+$$
+
+ここで $\mathbf{s}^{\mathrm{emb}}_{t}$ は、$\mathbf{s}_{t}$ に含まれる $L$ 層の RVQ インデックスから得られる和ベクトル埋め込みを表す。
 
 解説:
 要点:
@@ -617,6 +860,53 @@ sentence_id: sec03-song-level-sketch-planning-13
 
 具体例・直感:
 文章の前に見出しと後書きを付けるように、音楽列にも「ここからスケッチ」「ここで終わり」という目印を入れて、モデルに区切りを教える。
+
+補足：スケッチ埋め込みと混合音声トークンの関係:
+
+上の式のセミコロンは、ベクトル間の演算ではなく、各ブロックを系列方向に連結することを表す。第 $n$ スケッチフレームの埋め込み
+
+$$
+\mathbf{s}^{\mathrm{emb}}_{n}
+$$
+
+は、原則として曲の第 $n$ 番目の 5 秒区間に対応する低レートの表現であり、その区間のセクション、音の密度、ダイナミクスなどの粗い音楽情報を保持する。一方、
+
+$$
+\mathbf{x}_{\mathrm{mix}}
+$$
+
+は、曲全体の詳細な mixed-song audio token の系列である。したがって、両者の関係は、同じものを別の記号で表しているのではなく、「粗い曲全体の計画を条件として、詳細な混合音声トークン列を生成する」という関係である。概念的には、
+
+$$
+p\!\left(
+\mathbf{x}_{\mathrm{mix}}
+\mid
+\mathbf{c},
+\mathbf{s}^{\mathrm{emb}}_{1:T}
+\right)
+$$
+
+と表せる。個々の混合音声トークンに生成順の添字 $m$ を付けると、自己回帰生成は、
+
+$$
+p\!\left(
+\mathbf{x}_{\mathrm{mix}}
+\mid
+\mathbf{c},
+\mathbf{s}^{\mathrm{emb}}_{1:T}
+\right)
+=
+\prod_m
+p\!\left(
+x_{\mathrm{mix},m}
+\mid
+\mathbf{c},
+\mathbf{s}^{\mathrm{emb}}_{1:T},
+x_{\mathrm{mix},<m}
+\right)
+$$
+
+と解釈できる。全スケッチ埋め込みが混合音声トークン列より前に置かれるため、各混合音声トークンは、因果的自己注意を通じて曲全体のスケッチを参照できる。第 $n$ スケッチ埋め込みは、時間的に対応する 5 秒区間内の多数の音声トークンを主に導くものと解釈できるが、本文は両者の厳密な 1 対 1 対応や局所的な注意制約を定義していない。そのため、これは「1 個のスケッチ埋め込みを 1 個の音声トークンへ変換する」処理ではなく、全スケッチ系列が曲全体の詳細生成を条件付ける構成である。
 
 ^sec03-song-level-sketch-planning-13
 

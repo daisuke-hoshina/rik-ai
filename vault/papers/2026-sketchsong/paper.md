@@ -15,7 +15,7 @@ tags:
   - paper
 source_pdf: ./source.pdf
 created: 2026-08-08
-updated: 2026-08-08
+updated: 2026-08-13
 url: https://arxiv.org/abs/2606.03169
 ---
 

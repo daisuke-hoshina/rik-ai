@@ -1,5 +1,5 @@
 ---
-generated: 2026-08-08 15:55:56
+generated: 2026-08-13 06:08:01
 ---
 
 # Papers Index
@@ -21,4 +21,4 @@ generated: 2026-08-08 15:55:56
 | 2024-whole-song-hierarchical-generation | [[papers/2024-whole-song-hierarchical-generation/paper|Whole-Song Hierarchical Generation]] | 2024 | reading | 2026-04-17 |
 | 2025-segment-factorized-full-song-generation-on-symbolic-piano-music | [[papers/2025-segment-factorized-full-song-generation-on-symbolic-piano-music/paper|Segment-Factorized Full-Song Generation on Symbolic Piano Music]] | 2025 | unread | 2026-04-18 |
 | 2026-anchored-cyclic-generation | [[papers/2026-anchored-cyclic-generation/paper|Anchored Cyclic Generation: A Novel Paradigm for Long-Sequence Symbolic Music Generation]] | 2026 | reading | 2026-08-06 |
-| 2026-sketchsong | [[papers/2026-sketchsong/paper|SketchSong: Hierarchical Song Generation with Sketch Planning and Fine-Grained Multi-Track Modeling]] | 2026 | reading | 2026-08-08 |
+| 2026-sketchsong | [[papers/2026-sketchsong/paper|SketchSong: Hierarchical Song Generation with Sketch Planning and Fine-Grained Multi-Track Modeling]] | 2026 | reading | 2026-08-13 |
